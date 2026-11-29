@@ -32,3 +32,11 @@ Customer feedback platform. Bun monorepo, TanStack Start, PostgreSQL + Drizzle, 
 | frontend-engineer | apps/web/, packages/ui/ | `bun run lint && bun run typecheck` |
 | backend-engineer | apps/web/src/lib/server/, packages/db/ | `bun run test` |
 | release-manager | .github/, deploy/ | CI validation + PR auto-merge |
+
+<!-- BEGIN Maintainer Work Intake -->
+## Maintainer Work Intake
+
+Search existing issues and pull requests before drafting a new reviewable change. Continue the existing issue when it already covers the work, and preserve its owner and labels. Use the [maintainer work item](.github/ISSUE_TEMPLATE/maintainer-work-item.md) for a genuine new assignment. Use only shareable evidence in this public repository.
+
+Automation must use the maintainer-approved intake procedure for the exact issuing profile and repository. Confirm that the assignment is unowned and eligible, validate the final body, and submit the same bytes through the authorized issue entry point. Opening the template grants no authority to submit or route work, change labels, or start execution. Keep work under the current owner when authorization is unavailable. If submission is uncertain, reconcile the original issue before retrying.
+<!-- END Maintainer Work Intake -->
