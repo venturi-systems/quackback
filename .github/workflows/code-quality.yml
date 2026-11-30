@@ -97,7 +97,7 @@ jobs:
           echo 'aab620dfc9dcb34dede301c621c886316daf8ed2cb2ce892f6bd3b0fdd0a87a3  scripts/check_code_quality.py' | sha256sum --check --strict -
 
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           languages: javascript-typescript
           build-mode: none
@@ -117,7 +117,7 @@ jobs:
           dependency-caching: 'false'
 
       - name: Analyze
-        uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           category: '/code-quality/language:javascript-typescript'
           upload: never
