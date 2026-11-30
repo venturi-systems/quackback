@@ -32,9 +32,9 @@
     "jose": "6.2.18",
     "@noble/ciphers": "2.2.0",
     "@codemirror/state": "6.7.0",
-    "@tiptap/core": "3.34.0",
-    "@tiptap/pm": "3.34.0",
-    "@tiptap/suggestion": "3.34.0",
+    "@tiptap/core": "3.35.0",
+    "@tiptap/pm": "3.35.0",
+    "@tiptap/suggestion": "3.35.0",
     "prosemirror-model": "1.25.12",
     "prosemirror-view": "1.42.6"
   },
