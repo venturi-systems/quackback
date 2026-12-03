@@ -49,7 +49,7 @@ jobs:
             exit 1
           }
 
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       # SOURCE_COMMIT gives the portal footer its exact AGPL source link; it and
       # the other build args become the image's OCI labels, which otherwise
