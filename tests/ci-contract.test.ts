@@ -97,7 +97,7 @@ describe('QB-CI-001 consolidated validation contract', () => {
     expect(ci).toContain('services:\n      postgres:')
     expect(ci).toContain('docker run --rm --read-only --network none')
     expect(ci).toContain(
-      'ghcr.io/venturi-systems/repository-governance-validator@sha256:9687a75b75ec9d653a3ede789a6baa05bdc1dd1c2711aac476f7990b15eb1fc7'
+      'ghcr.io/venturi-systems/repository-governance-validator@sha256:7aca566dcaae5fad3032ab041334b5cbe75654a7d4ff821d41bc02c4c4f90cea'
     )
     expect(ci).not.toContain('uses: docker://')
     expect(ci).toContain('--volume "$GITHUB_WORKSPACE:/github/workspace:ro"')
