@@ -60,6 +60,44 @@ jobs:
           # cherry-pick trailers, which a shallow clone does not contain.
           fetch-depth: 0
 
+      - name: Scan proposed commits for secrets
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group' || github.event_name == 'push'
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$GITHUB_EVENT_NAME" in
+            pull_request) fields='[.pull_request.base.sha,.pull_request.head.sha]' ;;
+            merge_group) fields='[.merge_group.base_sha,.merge_group.head_sha]' ;;
+            push) fields='[.before,.after]' ;;
+            *) exit 1 ;;
+          esac
+          pair=$(jq -er "$fields | select(all(.[]; type == \"string\" and test(\"^[0-9a-f]{40}$\"))) | @tsv" "$GITHUB_EVENT_PATH")
+          IFS=$'\t' read -r base head <<< "$pair"
+          git cat-file -e "${base}^{commit}"
+          git cat-file -e "${head}^{commit}"
+          git merge-base "$base" "$head" > /dev/null
+          # Give the upstream scanner only Git history. The candidate worktree
+          # cannot supply its own rules or ignore files. The two revisions
+          # include intermediate commits whose changes a later commit removes.
+          image=ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          docker pull --quiet "$image" >/dev/null
+          errors=$(mktemp)
+          trap 'rm -f "$errors"' EXIT
+          # The scanner can return success after a Git subprocess error. Keep
+          # error-level diagnostics separate and reject any incomplete scan.
+          if ! docker run --pull=never --rm --read-only --network none --cap-drop ALL \
+            --security-opt no-new-privileges --volume "$GITHUB_WORKSPACE/.git:/scan/.git:ro" \
+            --workdir /scan "$image" git /scan \
+            --log-opts="$base..$head --full-history --diff-merges=separate" \
+            --ignore-gitleaks-allow --redact=100 --no-banner --no-color --log-level error 2>"$errors"; then
+            echo "::error::The proposal scan failed. Inspect the proposed commits and retry."
+            exit 1
+          fi
+          if [[ -s "$errors" ]]; then
+            echo "::error::The scanner reported an internal error while reading the proposal."
+            exit 1
+          fi
+
       - name: Enforce repository governance
         run: >-
           docker run --rm --read-only --network none
