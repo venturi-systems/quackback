@@ -103,7 +103,7 @@ jobs:
           docker run --rm --read-only --network none
           --volume "$GITHUB_WORKSPACE:/github/workspace:ro"
           --workdir /github/workspace
-          ghcr.io/venturi-systems/repository-governance-validator@sha256:9687a75b75ec9d653a3ede789a6baa05bdc1dd1c2711aac476f7990b15eb1fc7
+          ghcr.io/venturi-systems/repository-governance-validator@sha256:7aca566dcaae5fad3032ab041334b5cbe75654a7d4ff821d41bc02c4c4f90cea
           --manifest .venturi/repository-governance.json
           --repository "$GITHUB_REPOSITORY"
           --root /github/workspace
