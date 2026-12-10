@@ -337,6 +337,49 @@ export function finishImageServer(io: ImageServerIO): void {
   } catch {
     problems.push('source-changed-or-unavailable')
   }
+  // Evidence only: owned-container validation above remains the stop authority.
+  // Missing readiness is expected when startup failed; it cannot certify continuity.
+  let identityBeforeStop: ProcessIdentity | null = null
+  let readinessIdentity: ProcessIdentity | null = null
+  let identityMatchesReadiness: boolean | null = null
+  try {
+    if (container.State.Running) identityBeforeStop = processIdentity(container)
+    const rawReady = io.read('image-server-ready.json')
+    if (rawReady !== undefined) {
+      const ready = jsonObject<
+        AppReceipt & {
+          ready: boolean
+          process_continuity_verified: boolean
+          process_identity: ProcessIdentity
+        }
+      >(rawReady)
+      validateReceipt(io, saved, ready)
+      if (
+        ready.ready !== true ||
+        ready.process_continuity_verified !== true ||
+        ready.container_id !== receipt.container_id ||
+        ready.image_id !== receipt.image_id
+      )
+        throw new Error(ERROR)
+      // Apply exactly the same value validation as the startup observations.
+      readinessIdentity = processIdentity({
+        ...container,
+        State: {
+          ...container.State,
+          Pid: ready.process_identity.pid,
+          StartedAt: ready.process_identity.started_at,
+        },
+        RestartCount: ready.process_identity.restart_count,
+      })
+      if (identityBeforeStop !== null) {
+        identityMatchesReadiness =
+          JSON.stringify(readinessIdentity) === JSON.stringify(identityBeforeStop)
+        if (!identityMatchesReadiness) problems.push('process-identity-changed-since-readiness')
+      }
+    }
+  } catch {
+    problems.push('process-identity-evidence-invalid')
+  }
   const after = {
     ...receipt,
     created: true,
@@ -345,6 +388,10 @@ export function finishImageServer(io: ImageServerIO): void {
     source_unchanged: sourceUnchanged,
     configuration_verified: true,
     running_before_stop: container.State.Running,
+    process_identity_before_stop: identityBeforeStop,
+    readiness_process_identity: readinessIdentity,
+    process_identity_matches_readiness: identityMatchesReadiness,
+    process_identity_scope: 'readiness and before-stop snapshots only',
     stopped: false,
   }
   try {

@@ -1,6 +1,11 @@
 import { test, expect, type Page, type BrowserContext, type Locator } from '@playwright/test'
 import { portalStorageState } from '../../utils/portal-auth'
-import { setupAccessFixtures, type BoardFixture } from '../../utils/access-helpers'
+import {
+  setupPublicCommentFixtures,
+  type BoardFixture,
+  type CommentDisplayFixture,
+} from '../../utils/access-helpers'
+import { TEST_ADMIN } from '../../fixtures/auth'
 
 // Run serially to avoid contending for the shared demo account's session
 test.describe.configure({ mode: 'serial' })
@@ -69,185 +74,106 @@ async function expectEditorEmpty(editor: ReturnType<typeof commentEditor>) {
 // ===========================================================================
 test.describe('Unauthenticated user — comments section', () => {
   test.setTimeout(60000)
-  let authenticatedComments: BoardFixture
+  test.use({
+    storageState: { cookies: [], origins: [] },
+    extraHTTPHeaders: {},
+    locale: 'en-US',
+    timezoneId: 'UTC',
+  })
+  let fixture: CommentDisplayFixture
 
   test.beforeAll(() => {
-    // Anonymous-view board with comment:authenticated, independent of whichever
-    // random seed post happens to lead the feed or the workspace anon switch.
-    authenticatedComments = setupAccessFixtures('demo@example.com').boards.public
+    fixture = setupPublicCommentFixtures(TEST_ADMIN.email)
+    expect(fixture.comments).toHaveLength(2)
+    expect(new Set(fixture.comments.map((comment) => comment.id)).size).toBe(2)
+    expect(Date.parse(fixture.comments[0].createdAt)).toBeLessThan(
+      Date.parse(fixture.comments[1].createdAt)
+    )
   })
 
   test.beforeEach(async ({ page }) => {
-    await goToFirstPost(page, authenticatedComments)
+    // Only the anonymous browser clock is fixed; server timers keep running.
+    await page.clock.setFixedTime('2020-01-04T12:00:00.000Z')
+    await goToFirstPost(page, fixture)
+    // REQ-08 / REQ-21: an empty or partially rendered fixture is a failure,
+    // never permission to skip anonymous visibility, author, time or order.
+    await expect(page.locator('div[id^="comment-"]')).toHaveCount(2)
+    for (const comment of fixture.comments) {
+      const item = page.locator(`#comment-${comment.id}`)
+      await expect(item).toBeVisible()
+      await expect(item).toContainText(comment.content)
+    }
   })
 
-  // -------------------------------------------------------------------------
   test('comments section heading is present on post detail page', async ({ page }) => {
-    // The heading is rendered by CommentsSection as an <h2> with the count text
-    const heading = page.getByRole('heading', { name: /\d+ comments?/i })
-    await expect(heading).toBeVisible()
-    // Ensure we really are on a post detail page
+    await expect(page.getByRole('heading', { name: /^2 comments$/i })).toBeVisible()
     await expect(page).toHaveURL(/\/posts\//)
   })
 
-  // -------------------------------------------------------------------------
   test('comment composer is NOT visible to unauthenticated users', async ({ page }) => {
-    // CommentThread renders the "Sign in" prompt instead of a comment form for
-    // unauthenticated users. Hidden reply-form textareas inside comments may report
-    // as visible to Playwright (CSS grid 0fr + overflow:hidden doesn't clip bounding rect).
-    // Assert the sign-in prompt is present and that the top-level comment form area
-    // does NOT contain a submit button (the form wrapper is distinct from reply forms).
     await expect(page.getByText(/sign in to comment/i)).toBeVisible({ timeout: 10000 })
-    // The main form area should be the sign-in prompt, not a form with a submit button
-    const mainCommentSubmit = page
-      .locator('[data-testid="comments-section"], .space-y-6')
-      .first()
-      .getByRole('button', { name: /^comment$/i })
-    await expect(mainCommentSubmit).not.toBeVisible()
+    // Reply editors stay mounted inside each comment even when collapsed.
+    // Require no top-level composer rather than measuring those inert editors.
+    const topLevelForm = page.locator('[data-testid="comment-form"]:not(div[id^="comment-"] *)')
+    await expect(topLevelForm).toHaveCount(0)
   })
 
-  // -------------------------------------------------------------------------
   test('shows "Sign in to comment" text for unauthenticated users', async ({ page }) => {
     await expect(page.getByText(/sign in to comment/i)).toBeVisible()
   })
 
-  // -------------------------------------------------------------------------
   test('shows a "Sign in" button for unauthenticated users', async ({ page }) => {
-    const signInButton = page.getByRole('button', { name: /^sign in$/i })
-    await expect(signInButton).toBeVisible()
+    await expect(page.getByRole('button', { name: /^sign in$/i })).toBeVisible()
   })
 
-  // -------------------------------------------------------------------------
   test('Edit button is NOT shown to unauthenticated users', async ({ page }) => {
-    const commentItems = page.locator('div[id^="comment-"]')
-    if ((await commentItems.count()) === 0) {
-      test.skip(true, 'no comment items on the page')
-      return
-    }
-    await expect(page.getByRole('button', { name: /^edit$/i })).toHaveCount(0, { timeout: 5000 })
+    await expect(page.getByRole('button', { name: /^edit$/i })).toHaveCount(0)
   })
 
-  // -------------------------------------------------------------------------
   test('existing comments are visible to unauthenticated users', async ({ page }) => {
-    // The comment list is always rendered regardless of auth state.
-    // If there are no seed comments we get the empty-state message — either is valid.
-    const commentItems = page.locator('div[id^="comment-"]')
-    const emptyState = page.getByText(/no comments yet/i)
-
-    const hasComments = (await commentItems.count()) > 0
-    const hasEmptyState = await emptyState.isVisible()
-
-    expect(hasComments || hasEmptyState).toBe(true)
+    for (const comment of fixture.comments) {
+      await expect(page.locator(`#comment-${comment.id}`)).toContainText(comment.content)
+    }
+    await expect(page.getByText(/no comments yet/i)).not.toBeVisible()
   })
 
-  // -------------------------------------------------------------------------
   test('comment count in heading matches number of comment DOM nodes', async ({ page }) => {
-    const heading = page.getByRole('heading', { name: /\d+ comments?/i })
-    const headingText = await heading.textContent()
-    const match = headingText?.match(/(\d+)/)
-    const countFromHeading = match ? parseInt(match[1], 10) : 0
-
-    // Count only top-level comment nodes (id="comment-*")
-    // Nested replies also have `id="comment-*"`, so count all of them.
-    const commentNodes = page.locator('div[id^="comment-"]')
-    const domCount = await commentNodes.count()
-
-    // The heading count == total live comments (including nested);
-    // domCount includes deleted placeholders, so heading ≤ domCount.
-    expect(countFromHeading).toBeLessThanOrEqual(domCount + 1) // +1 for deleted placeholders
+    await expect(page.getByRole('heading', { name: /^2 comments$/i })).toBeVisible()
+    await expect(page.locator('div[id^="comment-"]')).toHaveCount(2)
   })
 
-  // -------------------------------------------------------------------------
   test('comments show author name', async ({ page }) => {
-    const commentItems = page.locator('div[id^="comment-"]')
-    if ((await commentItems.count()) === 0) {
-      test.skip(true, 'No seed comments on this post')
-      return
+    for (const comment of fixture.comments) {
+      const author = page
+        .locator(`#comment-${comment.id}`)
+        .locator('span.font-medium.text-sm')
+        .first()
+      await expect(author).toBeVisible()
+      await expect(author).toHaveText(fixture.authorName)
     }
-
-    // Author name sits in a `span.font-medium.text-sm` inside each comment
-    // Use .first() because nested reply threads can render multiple spans with the same class
-    const authorSpan = commentItems.first().locator('span.font-medium.text-sm').first()
-    await expect(authorSpan).toBeVisible({ timeout: 5000 })
-    const name = await authorSpan.textContent()
-    expect(name).not.toBe('')
-    expect(name).not.toBeNull()
   })
 
-  // -------------------------------------------------------------------------
   test('comments show a relative timestamp', async ({ page }) => {
-    const commentItems = page.locator('div[id^="comment-"]')
-    if ((await commentItems.count()) === 0) {
-      test.skip(true, 'no comment items on the page')
-      return
+    for (const [index, comment] of fixture.comments.entries()) {
+      // TimeAgo renders a span. Assert its actual visible relative value at the
+      // fixed browser time, rather than skipping absent time[datetime] markup.
+      const timestamp = page
+        .locator(`#comment-${comment.id}`)
+        .locator('span.shrink-0.text-xs.text-muted-foreground')
+      await expect(timestamp).toHaveCount(1)
+      await expect(timestamp).toBeVisible()
+      await expect(timestamp).toHaveText(['2 days ago', '1 day ago'][index])
     }
-
-    // The <time datetime="..."> element is always rendered for timestamps,
-    // regardless of the display format (e.g. "2 days ago", "just now", "3h").
-    const timestamp = commentItems.first().locator('time[datetime]')
-    if ((await timestamp.count()) === 0) {
-      test.skip(true, 'no timestamp on the page')
-      return
-    }
-    await expect(timestamp.first()).toBeVisible({ timeout: 5000 })
-    const datetimeVal = await timestamp.first().getAttribute('datetime')
-    expect(datetimeVal).toBeTruthy()
   })
 
-  // -------------------------------------------------------------------------
   test('comments are sorted most-recent-first (newest comment appears first)', async ({ page }) => {
-    const commentItems = page.locator('div[id^="comment-"]')
-    const count = await commentItems.count()
-    if (count < 2) {
-      test.skip(true, 'need at least two comments to test ordering')
-      return
-    }
-
-    // Grab the text content of the first two timestamps (TimeAgo elements)
-    // They live inside the `<span>` rendered by <TimeAgo> which has a `datetime` attribute
-    const timeEls = page.locator('div[id^="comment-"] time')
-    const timeCount = await timeEls.count()
-    if (timeCount < 2) {
-      test.skip(true, 'need at least two time elements to compare ordering')
-      return
-    }
-
-    const firstDatetime = await timeEls.nth(0).getAttribute('datetime')
-    const secondDatetime = await timeEls.nth(1).getAttribute('datetime')
-
-    if (!firstDatetime || !secondDatetime) {
-      test.skip(true, 'no first datetime; no second datetime')
-      return
-    }
-
-    const firstDate = new Date(firstDatetime).getTime()
-    const secondDate = new Date(secondDatetime).getTime()
-
-    // Most-recent first → firstDate ≥ secondDate
-    expect(firstDate).toBeGreaterThanOrEqual(secondDate)
+    const items = page.locator('div[id^="comment-"]')
+    await expect(items.nth(0)).toHaveAttribute('id', `comment-${fixture.comments[1].id}`)
+    await expect(items.nth(1)).toHaveAttribute('id', `comment-${fixture.comments[0].id}`)
   })
 
-  // -------------------------------------------------------------------------
-  test('comment count heading shows "Comment" (singular) when count is 1', async ({ page }) => {
-    // Navigate through posts until we find one with exactly 1 comment,
-    // or accept that the seed data may not have exactly 1.  We verify the
-    // grammar rule by checking whatever post we land on.
-    const headingText =
-      (await page.getByRole('heading', { name: /\d+ comments?/i }).textContent()) ?? ''
-    const match = headingText.match(/^(\d+)\s+(.+)$/)
-    if (!match) {
-      test.skip(true, 'no match')
-      return
-    }
-
-    const count = parseInt(match[1], 10)
-    const word = match[2].trim().toLowerCase()
-
-    if (count === 1) {
-      expect(word).toBe('comment')
-    } else {
-      expect(word).toBe('comments')
-    }
+  test('comment count heading uses plural for the two-comment fixture', async ({ page }) => {
+    await expect(page.getByRole('heading', { name: /^2 comments$/i })).toBeVisible()
   })
 })
 
