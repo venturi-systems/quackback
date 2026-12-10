@@ -597,6 +597,101 @@ describe('job-owned compiled application lifecycle', () => {
     }
   )
 
+  it('records matching readiness and pre-stop identity without comparing the stopped PID', async () => {
+    const h = makeHarness()
+    await startImageServer(IMAGE, h.io)
+    finishImageServer(h.io)
+    expect(h.receipt('image-server-after.json')).toMatchObject({
+      process_identity_before_stop: { pid: 1234, started_at: STARTED, restart_count: 0 },
+      readiness_process_identity: { pid: 1234, started_at: STARTED, restart_count: 0 },
+      process_identity_matches_readiness: true,
+      process_identity_scope: 'readiness and before-stop snapshots only',
+      stopped: true,
+    })
+    expect(h.container.State.Pid).toBeUndefined()
+  })
+
+  it.each(['pid', 'started-at', 'restart-count'])(
+    'records %s drift but still stops only its owned app',
+    async (fault) => {
+      const h = makeHarness()
+      await startImageServer(IMAGE, h.io)
+      if (fault === 'pid') h.container.State.Pid = 1235
+      if (fault === 'started-at') h.container.State.StartedAt = '2026-10-03T00:00:01Z'
+      if (fault === 'restart-count') h.container.RestartCount = 1
+      expect(() => finishImageServer(h.io)).toThrow('process-identity-changed-since-readiness')
+      expect(h.receipt('image-server-after.json')).toMatchObject({
+        process_identity_matches_readiness: false,
+        stopped: true,
+      })
+      expect(h.dockerOperations().filter(([op]) => op === 'stop')).toEqual([
+        ['stop', '--time', '10', APP],
+      ])
+    }
+  )
+
+  it.each([
+    'malformed',
+    'foreign-container',
+    'foreign-run',
+    'foreign-image',
+    'unready',
+    'invalid-pid',
+    'invalid-start',
+    'invalid-restarts',
+  ])('rejects %s readiness evidence without skipping owned cleanup', async (fault) => {
+    const h = makeHarness()
+    await startImageServer(IMAGE, h.io)
+    const ready = h.receipt('image-server-ready.json')
+    if (fault === 'foreign-container') ready.container_id = 'e'.repeat(64)
+    if (fault === 'foreign-run') ready.run_id = 999
+    if (fault === 'foreign-image') ready.image_id = 'sha256:' + 'e'.repeat(64)
+    if (fault === 'unready') ready.ready = false
+    const identity = ready.process_identity as Record<string, unknown>
+    if (fault === 'invalid-pid') identity.pid = 'private-invalid-value'
+    if (fault === 'invalid-start') identity.started_at = '2026-02-30T00:00:00Z'
+    if (fault === 'invalid-restarts') identity.restart_count = -1
+    h.writes.set('image-server-ready.json', fault === 'malformed' ? '{' : JSON.stringify(ready))
+    expect(() => finishImageServer(h.io)).toThrow('process-identity-evidence-invalid')
+    expect(h.receipt('image-server-after.json')).toMatchObject({
+      process_identity_matches_readiness: null,
+      stopped: true,
+    })
+    expect(h.writes.get('image-server-after.json')).not.toContain('private-invalid-value')
+    expect(h.dockerOperations().filter(([op]) => op === 'stop')).toEqual([
+      ['stop', '--time', '10', APP],
+    ])
+  })
+
+  it('keeps an already-exited app identity comparison unavailable rather than unequal', async () => {
+    const h = makeHarness()
+    await startImageServer(IMAGE, h.io)
+    h.container.State = { Running: false, Status: 'exited' }
+    expect(() => finishImageServer(h.io)).toThrow('app-exited-before-cleanup')
+    const after = h.receipt('image-server-after.json')
+    expect(after).toMatchObject({
+      process_identity_before_stop: null,
+      readiness_process_identity: { pid: 1234, started_at: STARTED, restart_count: 0 },
+      process_identity_matches_readiness: null,
+      stopped: true,
+    })
+    expect(after.problems).toEqual(['app-exited-before-cleanup'])
+    expect(h.dockerOperations().some(([op]) => op === 'stop')).toBe(false)
+  })
+
+  it('records unavailable readiness without inventing continuity or changing cleanup', async () => {
+    const h = makeHarness()
+    vi.mocked(h.io.verifyDevelopmentMode).mockRejectedValue(new Error('probe'))
+    await expect(startImageServer(IMAGE, h.io)).rejects.toThrow()
+    finishImageServer(h.io)
+    expect(h.receipt('image-server-after.json')).toMatchObject({
+      process_identity_before_stop: { pid: 1234, started_at: STARTED, restart_count: 0 },
+      readiness_process_identity: null,
+      process_identity_matches_readiness: null,
+      stopped: true,
+    })
+  })
+
   it.each([
     'pid',
     'started-at',
