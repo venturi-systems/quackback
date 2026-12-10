@@ -18,6 +18,7 @@
 import postgres from 'postgres'
 import { randomUUID } from 'crypto'
 import { generateId, toUuid, fromUuid } from '@quackback/ids'
+import { assertDesignFixtureEnvironmentSync } from '../utils/design-fixture-guard'
 
 const memberEmail = process.argv[2]
 if (!memberEmail) {
@@ -29,6 +30,8 @@ if (!connectionString) {
   console.error('DATABASE_URL environment variable is required')
   process.exit(1)
 }
+// Direct CLI entry must prove the same disposable services as Playwright.
+assertDesignFixtureEnvironmentSync()
 const sql = postgres(connectionString)
 
 const SEG_SLUG = 'e2e-access-a'
