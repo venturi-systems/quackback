@@ -846,7 +846,7 @@
 .portal-gate--entry .portal-gate__layout {
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
-  gap: clamp(24px, 4vw, 40px);
+  gap: 16px;
   align-items: start;
   text-align: center;
 }
@@ -875,7 +875,7 @@
   inline-size: 100%;
   max-inline-size: 26rem;
   border: 0;
-  padding: 4px 0 0;
+  padding: 0;
 }
 .portal-gate--entry .portal-gate__form {
   inline-size: 100%;
@@ -919,10 +919,6 @@
 @media (max-width: 767px) {
   .portal-gate--entry .public-frame__content {
     padding-block: 32px;
-  }
-  .portal-gate--entry .portal-gate__layout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
   }
   .portal-gate--entry .portal-gate__title {
     font: var(--ds-typography-heading-32);

@@ -142,13 +142,23 @@ describe('PortalAccessGate — feedback entry', () => {
     ).not.toBeInTheDocument()
     expect(screen.queryByText('Who can do what')).not.toBeInTheDocument()
     expect(screen.queryByText('Feedback FAQ')).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Request feedback access' })).toHaveAttribute(
+    const requestAccess = screen.getByRole('link', { name: 'Request feedback access' })
+    const signIn = screen.getByRole('region', { name: 'Sign in' })
+    const form = screen.getByTestId('auth-form-body')
+    expect(requestAccess).toHaveAttribute(
       'href',
       'https://venturi.systems/contact/?intent=question'
     )
-    expect(screen.getByRole('region', { name: 'Sign in' })).toContainElement(
-      screen.getByTestId('auth-form-body')
-    )
+    expect(signIn).toContainElement(form)
+    expect(signIn).toContainElement(requestAccess)
+    expect(
+      form.compareDocumentPosition(requestAccess) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+  })
+
+  it('omits the access request for a portal open to all signed-in users', () => {
+    render(<PortalAccessGate {...baseProps} visibility="authenticated" />)
+    expect(screen.queryByRole('link', { name: 'Request feedback access' })).not.toBeInTheDocument()
   })
 
   it.each(['email', 'two-factor-enroll', 'two-factor-challenge'])(
