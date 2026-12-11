@@ -331,6 +331,24 @@ test('(3a) public entry preserves readable type, provider controls and reflow', 
       ]) {
         await page.setViewportSize({ width, height })
         await page.evaluate(() => document.fonts.ready.then(() => window.scrollTo(0, 0)))
+        const intro = await page.getByTestId('portal-gate-access').boundingBox()
+        const providers = await page
+          .getByRole('region', { name: 'Sign in' })
+          .getByRole('button')
+          .all()
+        const access = await page
+          .getByRole('link', { name: 'Request feedback access' })
+          .boundingBox()
+        expect(providers).toHaveLength(2)
+        const first = await providers[0].boundingBox()
+        const last = await providers[1].boundingBox()
+        expect(access!.height).toBeGreaterThanOrEqual(44)
+        const before = first!.y - (intro!.y + intro!.height)
+        const after = access!.y - (last!.y + last!.height)
+        expect(before).toBeGreaterThanOrEqual(8)
+        expect(before).toBeLessThanOrEqual(20)
+        expect(after).toBeGreaterThanOrEqual(4)
+        expect(after).toBeLessThanOrEqual(12)
         const fit = await page.evaluate(() => {
           const footer = document.querySelector('.venturi-footer')!
           return {
