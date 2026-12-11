@@ -53,6 +53,18 @@ export interface BoardFixture {
   postId: string
 }
 
+export interface CommentDisplayFixture extends BoardFixture {
+  authorName: string
+  comments: Array<{ id: string; content: string; createdAt: string }>
+}
+
+/** Two owned, visible root comments; the script proves CI isolation before connecting. */
+export function setupPublicCommentFixtures(memberEmail: string): CommentDisplayFixture {
+  return JSON.parse(
+    runScript('../scripts/setup-comment-fixtures.ts', [memberEmail])
+  ) as CommentDisplayFixture
+}
+
 export interface AccessFixtures {
   segmentId: string
   memberPrincipalId: string

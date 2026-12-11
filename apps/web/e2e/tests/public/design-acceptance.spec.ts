@@ -15,6 +15,7 @@ import {
   observeRenderedFonts,
   renderedFontsMatch,
 } from '../../utils/rendered-font-evidence'
+import { FEEDBACK_LOCALE_CASES, observeTerminalPunctuation } from '../../utils/locale-acceptance'
 import { withDesignBrowserZoom } from '../../utils/browser-zoom-actuator'
 import { assertActualBrowserZoom } from '../../utils/browser-zoom-evidence'
 import { measureFocusIndicator, assertForcedColorsFocus } from '../../utils/forced-colors-focus'
@@ -911,10 +912,8 @@ for (const width of [320, 768, 1440]) {
   }
 }
 
-for (const { locale, language, direction } of [
-  { locale: 'ar', language: 'ar', direction: 'rtl' },
-  { locale: 'zh-CN', language: 'zh-CN', direction: 'ltr' },
-]) {
+for (const localeCase of FEEDBACK_LOCALE_CASES) {
+  const { locale, language, direction } = localeCase
   test.describe(`A05 real ${locale} catalog`, () => {
     test.use({ locale })
     for (const width of [320, 768, 1440]) {
@@ -926,6 +925,23 @@ for (const { locale, language, direction } of [
         await expect(page.locator('html')).toHaveAttribute('lang', language)
         await expect(page.locator('html')).toHaveAttribute('dir', direction)
         await expect(page.locator('#feedback-title')).toBeVisible()
+        await expect(page.locator('#feedback-title')).toHaveText(localeCase.title)
+        await expect(page.locator('.portal-introduction > p')).toHaveText(localeCase.introduction)
+        const about = page.locator('aside a[href*="utm_content=feedback-board"]')
+        await expect(about).toHaveCount(1)
+        await expect(about).toHaveText(localeCase.about)
+        // This link is an intentionally hidden sidebar counterpart below 1024px.
+        if (width >= 1024) await expect(about).toBeVisible()
+        else await expect(about).toBeHidden()
+        const localeRegions = feedRegions(locale, 'localized')
+        if (width >= 1024) {
+          localeRegions.push({
+            selector: 'aside a[href*="utm_content=feedback-board"]',
+            profile: 'short-copy',
+            origin: 'localized',
+            locale,
+          })
+        }
         const disclosure = page.locator('details.portal-participation-disclosure')
         if (await disclosure.isVisible()) await disclosure.locator('summary').click()
         await page.evaluate(() => document.fonts.ready.then(() => undefined))
@@ -945,7 +961,7 @@ for (const { locale, language, direction } of [
           )
         })
         await recordReflow(page, testInfo, `${locale}-${width}`)
-        const typography = await measureTypography(page, feedRegions(locale, 'localized'), {
+        const typography = await measureTypography(page, localeRegions, {
           artifactRevision: SOURCE,
           state: `${locale}-${width}`,
         })
@@ -955,7 +971,7 @@ for (const { locale, language, direction } of [
         const actualGlyphFonts = await observeRenderedFonts(page, paths)
         await recordScreenshot(page, testInfo, locale + '-' + width)
         const afterGlyphFonts = await observeRenderedFonts(page, paths)
-        const afterCapture = await measureTypography(page, feedRegions(locale, 'localized'), {
+        const afterCapture = await measureTypography(page, localeRegions, {
           artifactRevision: SOURCE,
           state: locale + '-' + width,
         })
@@ -969,8 +985,11 @@ for (const { locale, language, direction } of [
           afterGlyphFonts,
           afterCapture,
           stableSnapshot,
+          catalogExpectations: localeCase,
+          sidebarRendered: width >= 1024,
+          terminalPunctuation: observeTerminalPunctuation(typography.findings),
           acceptance:
-            'REVIEW_REQUIRED: direction, geometry and stable glyph observations are checked; locale font selection, shaping and composition need specific visual review.',
+            'REVIEW_REQUIRED: exact catalog text, direction, geometry and stable glyph observations are checked; locale font selection, shaping, punctuation and mixed-direction composition need specific rendered review.',
         })
         expect(typography.coverage.filter((item) => item.status !== 'measured')).toEqual([])
         expect(
@@ -981,7 +1000,6 @@ for (const { locale, language, direction } of [
           'review-required'
         )
         expect(stableSnapshot, 'Locale text, geometry or fonts changed during capture').toBe(true)
-        expect(await page.locator('#feedback-title').innerText()).not.toBe('Feedback')
       })
     }
   })

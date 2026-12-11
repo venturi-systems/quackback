@@ -20,6 +20,10 @@
     "e2e/utils/browser-zoom-actuator.ts",
     "playwright.render.config.ts",
     "e2e/render/public-readiness.spec.ts",
-    "e2e/tests/auth/public-recovery.spec.ts"
+    "e2e/tests/auth/public-recovery.spec.ts",
+    "e2e/tests/public/comments.spec.ts",
+    "e2e/scripts/setup-comment-fixtures.ts",
+    "e2e/scripts/setup-access-fixtures.ts",
+    "e2e/utils/locale-acceptance.ts"
   ]
 }
