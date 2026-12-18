@@ -291,8 +291,7 @@
   padding: 0;
   list-style: none;
 }
-.venturi-footer__legal a,
-.venturi-footer__source {
+.venturi-footer__legal a {
   color: var(--ds-color-text-primary);
   font-size: var(--ds-primitive-font-size-12);
   line-height: 1.5;
@@ -347,13 +346,6 @@
     flex-wrap: nowrap;
     align-items: flex-start;
     gap: 0;
-  }
-  .venturi-footer__copyright {
-    padding-inline-end: 6.5em;
-  }
-  .venturi-footer__source {
-    grid-area: 1 / 2;
-    align-self: start;
   }
 }
 @media (min-width: 768px) and (max-width: 1023px) {
