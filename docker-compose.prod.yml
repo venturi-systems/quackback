@@ -101,7 +101,12 @@ services:
     container_name: quackback-dragonfly
     restart: unless-stopped
     # BullMQ requires cluster_mode=emulated + lock_on_hashtags for Lua script compatibility.
-    command: dragonfly --cluster_mode=emulated --lock_on_hashtags
+    # --dbfilename= (empty) turns off the save on shutdown and the load on start.
+    # Dragonfly exits when it cannot read its saved file, and the app cannot start
+    # without it, so one unreadable save after a host reboot took the portal down
+    # (feedback.venturi.systems, 16 December 2026). The cache holds rebuildable
+    # data and short-lived queue jobs, so it now starts empty after every restart.
+    command: dragonfly --cluster_mode=emulated --lock_on_hashtags --dbfilename=
     # No host port — reachable only on the internal network.
     volumes:
       - dragonfly_data:/data
