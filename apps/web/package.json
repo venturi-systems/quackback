@@ -98,7 +98,7 @@
     "@tiptap/starter-kit": "^3.35.2",
     "@tiptap/suggestion": "^3.35.2",
     "bcryptjs": "^3.0.3",
-    "better-auth": "~1.7.28",
+    "better-auth": "~1.7.30",
     "bullmq": "^5.81.6",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
