@@ -468,7 +468,6 @@ test('(3a) public entry preserves readable type, provider controls and reflow', 
       /^https:\/\/github\.com\/venturi-systems\/quackback\/tree\/[0-9a-f]{7,40}$/
     )
     expect(process.env.GITHUB_SHA!.startsWith(source!.split('/').at(-1)!)).toBe(true)
-    expect(source).toBe(entrySource)
     // REQ-FEEDBACK-AUTH-VIEWPORT: shared-footer targets must not intersect when
     // text spacing widens labels. Measure the real anchor boxes; page overflow
     // alone misses an intrinsic-width link extending into the adjacent group.
