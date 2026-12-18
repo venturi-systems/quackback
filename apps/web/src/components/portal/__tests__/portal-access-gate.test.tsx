@@ -86,13 +86,10 @@ describe('PortalAccessGate — inline auth form', () => {
       'href',
       'https://venturi.systems/legal/'
     )
-    expect(screen.getByRole('link', { name: 'Source code' })).toHaveAttribute(
-      'href',
-      'https://github.com/venturi-systems/quackback'
-    )
+    expect(screen.queryByRole('link', { name: /Source code/ })).not.toBeInTheDocument()
     rerender(<PortalAccessGate {...baseProps} reason="unauthorized" />)
     expect(container.querySelector('.portal-gate--entry')).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Source code' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Source code/ })).not.toBeInTheDocument()
     expect(screen.queryByTestId('venturi-landing-footer')).not.toBeInTheDocument()
     expect(screen.getByTestId('venturi-site-footer')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Legal' })).toHaveAttribute(

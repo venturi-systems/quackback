@@ -4,18 +4,11 @@ import {
   VENTURI_LEGAL_LINKS,
   VENTURI_LOCKUP_SRC,
   VENTURI_SITE_URL,
-  sourceCodeUrl,
 } from '@/lib/shared/venturi-identity'
 
-interface VenturiSiteFooterProps {
-  /** The anonymous entry offers the exact running source without an extra navigation step. */
-  showSourceCode?: boolean
-}
-
 /** The compact public-site footer, shared by entry, portal and error pages. */
-export function VenturiSiteFooter({ showSourceCode = false }: VenturiSiteFooterProps = {}) {
+export function VenturiSiteFooter() {
   const year = new Date().getFullYear()
-  const commit = typeof __GIT_COMMIT__ === 'string' ? __GIT_COMMIT__ : null
   return (
     <footer className="venturi-footer" data-testid="venturi-site-footer">
       <div className="portal-shell venturi-footer__shell">
@@ -66,11 +59,6 @@ export function VenturiSiteFooter({ showSourceCode = false }: VenturiSiteFooterP
               ))}
             </ul>
           </nav>
-          {showSourceCode && (
-            <a className="venturi-footer__source" href={sourceCodeUrl(commit)}>
-              Source code
-            </a>
-          )}
         </div>
       </div>
     </footer>

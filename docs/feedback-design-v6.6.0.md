@@ -22,8 +22,9 @@ Control borders use the control token, separately from decorative dividers.
 Every public page (the portal, the sign-in page, password reset and recovery,
 and the 404 and error pages) uses one frame: the Venturi header (lockup named
 "Venturi home", product label, portal navigation) and the footer with the
-Venturi signature, the website's legal row in its published order, and the
-AGPL-3.0 section 13 source link to the exact built commit. Identity lives in
+Venturi signature and the website's legal row in its published order. The
+footer shows no Source code link; the source offer lives on Software notices.
+Identity lives in
 `lib/shared/venturi-identity.ts`, not in string comparisons on the workspace
 name.
 
@@ -32,9 +33,9 @@ The November 13 owner direction in
 adopts the shared public footer and the exact brand line “The system of record
 for AI.” Both social image descriptions read “Venturi, the system of record for
 AI”. The four groups are Product, Resources, Trust and Connect, with at most
-three links per group. Software notices remain in Trust; the anonymous entry's
-versioned Source code link sits beside the copyright row. All nineteen entry
-footer links remain present. At phone widths each group has its heading above
+three links per group. Software notices remain in Trust. Per the owner's
+December 17, 2026 direction, no Source code link appears in any footer. All
+eighteen entry footer links remain present. At phone widths each group has its heading above
 one row of links; at 640 pixels and above the groups form four columns. Legal
 links use one column below 768 pixels, a row below the copyright at tablet
 widths, and the copyright row from 1024 pixels. The brand stacks below 360

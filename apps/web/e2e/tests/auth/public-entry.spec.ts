@@ -49,13 +49,7 @@ test('(3a) public entry preserves readable type, provider controls and reflow', 
     await expect(help).toBeHidden()
     await expect(page.getByText('Who can do what', { exact: true })).toHaveCount(0)
     await expect(page.getByRole('link', { name: 'Software notices' })).toHaveCount(1)
-    const entrySource = await page
-      .getByRole('link', { name: 'Source code', exact: true })
-      .getAttribute('href')
-    expect(entrySource).toMatch(
-      /^https:\/\/github\.com\/venturi-systems\/quackback\/tree\/[0-9a-f]{7,40}$/
-    )
-    expect(process.env.GITHUB_SHA!.startsWith(entrySource!.split('/').at(-1)!)).toBe(true)
+    await expect(page.getByRole('link', { name: /Source code/ })).toHaveCount(0)
     await expect(
       page.locator('a[href*="/investor/demo"], a[href$="/demo"], a[href$="/demo/"]')
     ).toHaveCount(0)
@@ -368,9 +362,9 @@ test('(3a) public entry preserves readable type, provider controls and reflow', 
                 ),
               })
             ),
-            legalRow: Array.from(
-              footer.querySelectorAll('.venturi-footer__legal li, .venturi-footer__source')
-            ).map((element) => element.getBoundingClientRect().toJSON()),
+            legalRow: Array.from(footer.querySelectorAll('.venturi-footer__legal li')).map(
+              (element) => element.getBoundingClientRect().toJSON()
+            ),
             wrappedFooterText: Array.from(
               footer.querySelectorAll('h2, p, a, .venturi-footer__copyright')
             )
@@ -408,7 +402,7 @@ test('(3a) public entry preserves readable type, provider controls and reflow', 
           const gaps = fit.legalRow
             .slice(1)
             .map((box, index) => box.left - fit.legalRow[index].right)
-          expect(fit.legalRow).toHaveLength(7)
+          expect(fit.legalRow).toHaveLength(6)
           expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThanOrEqual(1)
         }
         expect(Math.abs(fit.footerBottom - fit.documentHeight)).toBeLessThanOrEqual(1)
@@ -520,9 +514,9 @@ test('(3a) public entry preserves readable type, provider controls and reflow', 
                   }
                 }
               }
-              const legal = Array.from(
-                document.querySelectorAll('.venturi-footer__legal a, .venturi-footer__source')
-              ).map((link) => link.getBoundingClientRect())
+              const legal = Array.from(document.querySelectorAll('.venturi-footer__legal a')).map(
+                (link) => link.getBoundingClientRect()
+              )
               const legalGaps = legal.slice(1).map((box, index) => box.left - legal[index].right)
               return {
                 links,
