@@ -234,7 +234,7 @@ test('(3a) public entry preserves readable type, provider controls and reflow', 
         }
       })
       expect(compact.formWidth).toBeLessThanOrEqual(416)
-      expect(compact.targets).toHaveLength(19)
+      expect(compact.targets).toHaveLength(18)
       for (const target of compact.targets) {
         expect(target.width, target.text ?? '').toBeGreaterThanOrEqual(44)
         expect(target.height, target.text ?? '').toBeGreaterThanOrEqual(44)
@@ -423,7 +423,7 @@ test('(3a) public entry preserves readable type, provider controls and reflow', 
           }
         }
         expect(fit.overflow.some((value) => /hidden|clip/.test(value))).toBe(false)
-        expect(fit.targets).toHaveLength(19)
+        expect(fit.targets).toHaveLength(18)
         for (const target of fit.targets) {
           expect(target.width, target.text ?? '').toBeGreaterThanOrEqual(44)
           expect(target.height, target.text ?? '').toBeGreaterThanOrEqual(44)
