@@ -3,7 +3,11 @@
  */
 
 import { Queue, Worker } from 'bullmq'
-import { getQueueRedis, REDIS_READY_TIMEOUT_MS } from '@/lib/server/queue/redis-config'
+import {
+  getQueueRedis,
+  onQueueRedisReconnect,
+  REDIS_READY_TIMEOUT_MS,
+} from '@/lib/server/queue/redis-config'
 import { logger } from '@/lib/server/logger'
 import { refreshAnalytics } from './analytics.service'
 
@@ -47,16 +51,19 @@ async function initializeQueue() {
   // Register hourly refresh as a repeatable job. Stable jobId so
   // worker reboots dedupe on the same key instead of scheduling
   // duplicate cron entries.
-  await queue.add(
-    'analytics:refresh',
-    { type: 'refresh-analytics' },
-    {
-      jobId: 'analytics:hourly-refresh',
-      repeat: { pattern: '0 * * * *' }, // Top of every hour
-      removeOnComplete: { count: 100 },
-      removeOnFail: { age: 7 * 86400 },
-    }
-  )
+  const addSchedule = () =>
+    queue.add(
+      'analytics:refresh',
+      { type: 'refresh-analytics' },
+      {
+        jobId: 'analytics:hourly-refresh',
+        repeat: { pattern: '0 * * * *' }, // Top of every hour
+        removeOnComplete: { count: 100 },
+        removeOnFail: { age: 7 * 86400 },
+      }
+    )
+  await addSchedule()
+  onQueueRedisReconnect('analytics:hourly-refresh', addSchedule)
 
   try {
     await Promise.race([

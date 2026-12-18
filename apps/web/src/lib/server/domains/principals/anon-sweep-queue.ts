@@ -3,7 +3,11 @@
  * abandoned empty anon principals (see anon-sweep.service).
  */
 import { Queue, Worker } from 'bullmq'
-import { getQueueRedis, REDIS_READY_TIMEOUT_MS } from '@/lib/server/queue/redis-config'
+import {
+  getQueueRedis,
+  onQueueRedisReconnect,
+  REDIS_READY_TIMEOUT_MS,
+} from '@/lib/server/queue/redis-config'
 import { logger } from '@/lib/server/logger'
 import { sweepAnonymousPrincipals } from './anon-sweep.service'
 
@@ -46,16 +50,19 @@ async function initializeQueue() {
 
   // Daily at 03:00. Stable jobId so worker reboots dedupe instead of stacking
   // duplicate cron entries.
-  await queue.add(
-    'anon-sweep:daily',
-    { type: 'sweep-anonymous' },
-    {
-      jobId: 'anon-sweep:daily',
-      repeat: { pattern: '0 3 * * *' },
-      removeOnComplete: { count: 100 },
-      removeOnFail: { age: 7 * 86400 },
-    }
-  )
+  const addSchedule = () =>
+    queue.add(
+      'anon-sweep:daily',
+      { type: 'sweep-anonymous' },
+      {
+        jobId: 'anon-sweep:daily',
+        repeat: { pattern: '0 3 * * *' },
+        removeOnComplete: { count: 100 },
+        removeOnFail: { age: 7 * 86400 },
+      }
+    )
+  await addSchedule()
+  onQueueRedisReconnect('anon-sweep:daily', addSchedule)
 
   try {
     await Promise.race([

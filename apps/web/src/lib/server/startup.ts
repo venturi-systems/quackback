@@ -119,8 +119,16 @@ export function logStartupBanner(): void {
   // Restore any dynamic segment evaluation schedules that were persisted in the
   // DB but may be absent from Redis (e.g. after a Redis wipe in dev). BullMQ
   // repeatable jobs survive normal app restarts, but this is a safety net.
-  import('@/lib/server/events/segment-scheduler')
-    .then(({ restoreAllEvaluationSchedules }) => restoreAllEvaluationSchedules())
+  // Dragonfly starts empty after its own restart, so the same restore also runs
+  // whenever the shared queue connection comes back.
+  Promise.all([
+    import('@/lib/server/events/segment-scheduler'),
+    import('./queue/redis-config'),
+  ])
+    .then(async ([{ restoreAllEvaluationSchedules }, { onQueueRedisReconnect }]) => {
+      onQueueRedisReconnect('segment-evaluation-schedules', restoreAllEvaluationSchedules)
+      await restoreAllEvaluationSchedules()
+    })
     .catch((err) => log.error({ err }, 'failed to restore segment schedules'))
 
   // Initialize feedback AI worker eagerly so it processes jobs from any source
