@@ -5,7 +5,11 @@
  */
 
 import { Queue, Worker, UnrecoverableError } from 'bullmq'
-import { getQueueRedis, REDIS_READY_TIMEOUT_MS } from '@/lib/server/queue/redis-config'
+import {
+  getQueueRedis,
+  onQueueRedisReconnect,
+  REDIS_READY_TIMEOUT_MS,
+} from '@/lib/server/queue/redis-config'
 import { logger } from '@/lib/server/logger'
 import type { FeedbackAiJob } from '../types'
 import type { RawFeedbackItemId, FeedbackSignalId } from '@quackback/ids'
@@ -89,16 +93,19 @@ async function initializeQueue() {
   // Register daily retention cleanup as a repeatable job. Stable jobId
   // ensures multiple worker boots / process restarts don't accidentally
   // schedule N copies of the same cron — BullMQ dedupes on jobId.
-  await queue.add(
-    'ai:retention-cleanup',
-    { type: 'retention-cleanup' },
-    {
-      jobId: 'feedback-ai:retention-cleanup',
-      repeat: { pattern: '0 3 * * *' }, // 3 AM daily
-      removeOnComplete: { count: 100 },
-      removeOnFail: { age: 7 * 86400 },
-    }
-  )
+  const addSchedule = () =>
+    queue.add(
+      'ai:retention-cleanup',
+      { type: 'retention-cleanup' },
+      {
+        jobId: 'feedback-ai:retention-cleanup',
+        repeat: { pattern: '0 3 * * *' }, // 3 AM daily
+        removeOnComplete: { count: 100 },
+        removeOnFail: { age: 7 * 86400 },
+      }
+    )
+  await addSchedule()
+  onQueueRedisReconnect('feedback-ai:retention-cleanup', addSchedule)
 
   try {
     await Promise.race([
