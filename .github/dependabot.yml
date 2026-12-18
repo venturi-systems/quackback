@@ -341,6 +341,14 @@ updates:
     directories:
       - '/apps/web'
       - '/docker/postgres'
+    # 2026-12-18: a grouped bump moved docker/postgres to postgres:19 while the
+    # Dockerfile still installs postgresql-18-cron and postgresql-18-pgvector,
+    # and the live data volume is a PostgreSQL 18 cluster. A PostgreSQL major
+    # needs a planned pg_upgrade, not a dependency bump, so majors are ignored
+    # here; minor and patch updates of postgres:18 still arrive.
+    ignore:
+      - dependency-name: 'postgres'
+        update-types: ['version-update:semver-major']
     labels:
       - dependencies
       - docker
