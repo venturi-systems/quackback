@@ -16,7 +16,7 @@ export function VenturiSiteFooter() {
           <a href={VENTURI_SITE_URL} aria-label="Venturi home">
             <img src={VENTURI_LOCKUP_SRC} alt="" className="venturi-brand__lockup" />
           </a>
-          <p>The system of record for AI.</p>
+          <p>The system of record for AI governance.</p>
         </div>
         <nav className="venturi-footer__nav" aria-label="Footer">
           {VENTURI_FOOTER_GROUPS.map((group) => (

@@ -37,7 +37,7 @@ export async function captureFooterSpacing(
   try {
     for (const [width, selector, text, kind] of [
       [320, '.venturi-footer__copyright', /^© \d{4} Venturi Systems, Inc\.$/, 'copyright'],
-      [1024, '.venturi-footer__brand p', /^The system of record for AI\.$/, 'brand'],
+      [1024, '.venturi-footer__brand p', /^The system of record for AI governance\.$/, 'brand'],
       [1024, '.venturi-footer__copyright', /^© \d{4} Venturi Systems, Inc\.$/, 'copyright'],
     ] as const) {
       await page.setViewportSize({ width, height: 900 })

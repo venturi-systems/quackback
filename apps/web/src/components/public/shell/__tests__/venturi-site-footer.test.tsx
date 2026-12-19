@@ -60,7 +60,7 @@ describe('VenturiSiteFooter', () => {
     expect(within(trust).getAllByRole('link')).toHaveLength(3)
     expect(within(trust).getByRole('link', { name: 'Software notices' })).toBeInTheDocument()
     expect(screen.getAllByRole('link')).toHaveLength(18)
-    expect(screen.getByText('The system of record for AI.')).toBeInTheDocument()
+    expect(screen.getByText('The system of record for AI governance.')).toBeInTheDocument()
   })
 
   it('keeps copyright and sitemap adjacent in the same compact legal list', () => {
