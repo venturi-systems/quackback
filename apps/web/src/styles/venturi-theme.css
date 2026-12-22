@@ -189,7 +189,10 @@
 /* Feedback #511 adopts the November 13 shared public footer. Its four
    groups keep every destination, with versioned AGPL source access in the
    utility position beside copyright. Default-size text and groups do not
-   wrap; intrinsic flex sizing still accommodates enlarged text. */
+   wrap; intrinsic flex sizing still accommodates enlarged text. The brand
+   column's 17rem minimum holds the default-size descriptor "The system of
+   record for AI governance." (about 260px of DM Sans at 14px) on one line
+   from 1024px, where the column would otherwise be about 207px wide. */
 .venturi-footer {
   margin-top: auto;
   padding-block: 16px 12px;
@@ -198,7 +201,7 @@
 }
 .venturi-footer__shell {
   display: grid;
-  grid-template-columns: minmax(12rem, 0.45fr) minmax(0, 1.55fr);
+  grid-template-columns: minmax(17rem, 0.45fr) minmax(0, 1.55fr);
   gap: 8px 24px;
 }
 .venturi-footer__brand p {
