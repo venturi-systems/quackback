@@ -32,7 +32,9 @@ The November 13 owner direction in
 [Feedback #511](https://github.com/venturi-systems/feedback/issues/511)
 adopts the shared public footer and the exact brand line “The system of record
 for AI.” Both social image descriptions read “Venturi, the system of record for
-AI”. The four groups are Product, Resources, Trust and Connect, with at most
+AI”. Since Richard's December 15, 2026 direction the brand line reads “The
+system of record for AI governance.” and both social image descriptions read
+“Venturi, the System of Record for AI Governance”. The four groups are Product, Resources, Trust and Connect, with at most
 three links per group. Software notices remain in Trust. Per the owner's
 December 17, 2026 direction, no Source code link appears in any footer. All
 eighteen entry footer links remain present. At phone widths each group has its heading above
