@@ -44,8 +44,8 @@ const FEEDS = ['admin-feed', 'anonymous-feed'] as const
 const SIDEBAR_WIDTHS = ['1024s', '1440s', '1920s', '2560s'] as const
 
 export const REVIEW_RESOLUTIONS: readonly ReviewResolution[] = [
-  // PR 304 native run 44054101863: all seven routes were inspected separately,
-  // including each element crop and its stable, focused-footer viewport.
+  // PR 353, run 50948988833. VSH reproduced the seven routes from 7905519
+  // with focused brand captures at all three widths flagged by the checker.
   {
     routes: [
       'admin-feed',
@@ -56,10 +56,10 @@ export const REVIEW_RESOLUTIONS: readonly ReviewResolution[] = [
       'anonymous-feed',
       'anonymous-post',
     ],
-    text: /^The system of record for AI\.$/,
-    widths: ['1024s'],
+    text: /^The system of record for AI governance\.$/,
+    widths: ['320s', '1024s', '1440s'],
     resolution:
-      'Accepted as text-spacing reflow after inspecting all seven route captures in PR 304 run 44054101863. In the 206.5625px brand column, the descriptor wraps to "The system of record" and "for AI.". Both complete lines remain readable, unobscured and clear of the focused logo and neighboring navigation. The exact descriptor is required by Feedback issue 511; shortening it would change the adopted identity. The ordinary footer remains on one line. Under accessibility spacing, retaining the full descriptor and canonical type size takes precedence over forcing one line.',
+      'Reviewed the 21 footer captures on VSH for PR 353 after checking run 50948988833. With increased text spacing at 320px, 1024px and 1440px, “governance.” moved to a second line. The focused logo and navigation left the entire descriptor readable on all seven routes. Allowing the line break preserves the full wording and type size.',
   },
   {
     routes: [
