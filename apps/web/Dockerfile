@@ -14,7 +14,7 @@
 
 # Base image with Bun. Pin the multi-architecture manifest so rebuilds use the
 # exact reviewed image rather than a mutable registry tag.
-FROM oven/bun:1.4.5@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f145615f62b2ee18 AS base
+FROM oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8 AS base
 WORKDIR /app
 
 # ============================================================================
@@ -80,7 +80,7 @@ RUN bun build packages/db/src/migrate.ts \
 # ============================================================================
 # Production runner
 # ============================================================================
-FROM oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b AS runner-base
+FROM oven/bun:1.5.0-alpine@sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645 AS runner-base
 
 # Retain the reviewed, upstream-signed packages in the build context. Alpine's
 # release repositories replace old package revisions, so networked exact pins
