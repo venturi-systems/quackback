@@ -88,9 +88,17 @@ export const Route = createFileRoute('/admin')({
   component: AdminLayout,
 })
 
+// Routes that mount their own `?post=` modal. The layout modal stays closed
+// there, so one post never opens two stacked modal dialogs.
+const ROUTES_WITH_OWN_POST_MODAL = ['/admin/roadmap']
+
 function usePostIdFromUrl(): string | undefined {
   return useRouterState({
     select: (s) => {
+      const { pathname } = s.location
+      if (ROUTES_WITH_OWN_POST_MODAL.some((r) => pathname === r || pathname.startsWith(`${r}/`))) {
+        return undefined
+      }
       const { post } = s.location.search as { post?: string }
       return post
     },
